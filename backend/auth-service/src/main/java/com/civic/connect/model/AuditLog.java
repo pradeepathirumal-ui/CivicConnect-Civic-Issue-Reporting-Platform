@@ -19,7 +19,7 @@ public class AuditLog extends BaseEntity {
     @Column(name = "entity_id")
     private Long entityId;
 
-    @Column(columnDefinition = "CLOB")
+    @Column(length = 10000)
     private String details;
 
     @Column(name = "ip_address", length = 50)

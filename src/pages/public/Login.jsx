@@ -27,7 +27,7 @@ export default function Login() {
 
   const { signIn, signOut } = useAuth();
   const navigate = useNavigate();
-
+//login
   async function handleLogin(e) {
     if (e) e.preventDefault();
     if (!email || !password) {
@@ -36,7 +36,7 @@ export default function Login() {
     }
     setLoading(true);
     setError('');
-
+//call signin fn
     const res = await signIn(email.trim(), password);
     setLoading(false);
 
@@ -44,7 +44,7 @@ export default function Login() {
       setError(res.error);
       return;
     }
-
+//retrives the stored user role
     const stored = JSON.parse(localStorage.getItem('user') || '{}');
     const roleKey = (stored.role || '').toLowerCase().replace('role_', '');
 
@@ -54,7 +54,7 @@ export default function Login() {
       dept_head: ['dept_head', 'department_head'],
       admin: ['admin', 'super_admin', 'district_admin'],
     };
-
+//no match
     if (selectedPortal && portalRoleMap[selectedPortal] && !portalRoleMap[selectedPortal].includes(roleKey)) {
       await signOut();
       const roleDisplay = {

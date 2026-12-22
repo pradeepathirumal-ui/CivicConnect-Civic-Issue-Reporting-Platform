@@ -6,6 +6,7 @@ import com.civic.connect.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.File;
 import java.io.InputStream;
@@ -49,7 +50,7 @@ public class ComplaintService {
         this.notificationRepository = notificationRepository;
         this.aiService = aiService;
     }
-
+//create complaint 
     @Transactional
     public ComplaintResponse createComplaint(Long citizenUserId, String title, String description, String category,
                                               String locationAddress, String districtName, MultipartFile image) {
@@ -62,12 +63,11 @@ public class ComplaintService {
         District district = districtRepository.findByNameIgnoreCase(targetDistrictStr)
                 .orElseGet(() -> districtRepository.save(District.builder().name(targetDistrictStr).state("Tamil Nadu").code("DIST").build()));
 
-        // Match Department by category
+        // Department category
         String deptName = mapCategoryToDepartment(category);
         Department department = departmentRepository.findByNameIgnoreCase(deptName)
                 .orElseGet(() -> departmentRepository.save(Department.builder().name(deptName).code(deptName.substring(0, Math.min(3, deptName.length())).toUpperCase()).build()));
 
-        // Guaranteed unique temporary code using timestamp to avoid primary key/unique constraint collisions
         String tempCode = "TEMP-" + System.currentTimeMillis() + "-" + (int)(Math.random() * 1000);
 
         Complaint complaint = Complaint.builder()
@@ -88,7 +88,7 @@ public class ComplaintService {
             complaint.setBeforeImageUrl(saveUploadedFile(image));
         }
 
-        // AUTOMATIC ROUTING: Find Department Head matching (district_id, department_id) or department
+       //depth
         Optional<DepartmentHead> deptHeadOpt = departmentHeadRepository.findByDistrictIdAndDepartmentId(district.getId(), department.getId());
         if (deptHeadOpt.isEmpty()) {
             List<DepartmentHead> heads = departmentHeadRepository.findAll();
@@ -398,7 +398,12 @@ public class ComplaintService {
             try (InputStream is = file.getInputStream()) {
                 Files.copy(is, dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-            return "http://localhost:8080/uploads/" + fileName;
+            try {
+                String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+                return baseUrl + "/uploads/" + fileName;
+            } catch (Exception ignored) {
+                return "/uploads/" + fileName;
+            }
         } catch (Exception e) {
             System.err.println("Failed to save uploaded file: " + e.getMessage());
             return null;
@@ -417,6 +422,10 @@ public class ComplaintService {
         return "General Administration";
     }
 
+    public Map<String, Object> analyzePreviewText(String title, String description, String category, String locationAddress) {
+        return aiService.analyzeText(title, description, category, locationAddress);
+    }
+
     public ComplaintResponse mapToResponse(Complaint c) {
         String formattedCode = c.getComplaintCode();
         if (formattedCode == null || !formattedCode.startsWith("C-")) {
@@ -424,6 +433,12 @@ public class ComplaintService {
             long val = num < 1000 ? 1000 + num : num;
             formattedCode = "C-" + val;
         }
+
+        Optional<AIAnalysis> aiOpt = c.getId() != null ? aiAnalysisRepository.findByComplaintId(c.getId()) : Optional.empty();
+        String aiSummary = aiOpt.map(AIAnalysis::getSummary).orElse(null);
+        String aiKeywords = aiOpt.map(AIAnalysis::getKeywords).orElse(null);
+        Double aiConfidence = aiOpt.map(AIAnalysis::getConfidenceScore).orElse(null);
+        String aiEngine = aiOpt.map(ai -> extractAiEngine(ai.getRawResponse())).orElse(null);
 
         return ComplaintResponse.builder()
                 .id(c.getId())
@@ -444,8 +459,25 @@ public class ComplaintService {
                 .departmentName(c.getDepartment() != null ? c.getDepartment().getName() : null)
                 .departmentHeadName(c.getDepartmentHead() != null && c.getDepartmentHead().getUser() != null ? c.getDepartmentHead().getUser().getFullName() : null)
                 .workerName(c.getWorker() != null && c.getWorker().getUser() != null ? c.getWorker().getUser().getFullName() : null)
+                .aiSummary(aiSummary)
+                .aiKeywords(aiKeywords)
+                .aiConfidence(aiConfidence)
+                .aiEngine(aiEngine)
                 .createdAt(c.getCreatedAt())
                 .updatedAt(c.getUpdatedAt())
                 .build();
+    }
+
+    private String extractAiEngine(String rawResponse) {
+        if (rawResponse == null || rawResponse.isBlank()) return null;
+        int idx = rawResponse.indexOf("\"engine\"");
+        if (idx == -1) return null;
+        int colon = rawResponse.indexOf(':', idx);
+        if (colon == -1) return null;
+        int firstQuote = rawResponse.indexOf('"', colon + 1);
+        if (firstQuote == -1) return null;
+        int secondQuote = rawResponse.indexOf('"', firstQuote + 1);
+        if (secondQuote == -1) return null;
+        return rawResponse.substring(firstQuote + 1, secondQuote);
     }
 }

@@ -148,6 +148,15 @@ public class ComplaintController {
         return ResponseEntity.ok(complaintService.submitFeedback(complaintId, rating, feedback));
     }
 
+    @PostMapping("/ai/analyze")
+    public ResponseEntity<Map<String, Object>> analyzeText(@RequestBody Map<String, String> payload) {
+        String title = payload != null ? payload.getOrDefault("title", "") : "";
+        String description = payload != null ? payload.getOrDefault("description", "") : "";
+        String category = payload != null ? payload.getOrDefault("category", "") : "";
+        String locationAddress = payload != null ? payload.getOrDefault("locationAddress", "") : "";
+        return ResponseEntity.ok(complaintService.analyzePreviewText(title, description, category, locationAddress));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteComplaint(@PathVariable("id") Long id) {
         complaintService.deleteComplaint(id);

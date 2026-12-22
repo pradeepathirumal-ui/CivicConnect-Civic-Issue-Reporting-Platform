@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import { useDispatch } from 'react-redux';
 import { submitNewComplaint } from '../../store/slices/complaintSlice';
 import { formatComplaintId } from '../../utils/formatId';
+import api from '../../api/axios';
 
 const categoryOptions = [
   { key: 'Streetlights', label: 'Electricity Dept (Streetlights / Power)' },
@@ -29,6 +30,7 @@ export default function VoiceComplaint() {
   const [detectedCategory, setDetectedCategory] = useState('Other');
   const [detectedDepartment, setDetectedDepartment] = useState('General Administration');
   const [aiConfidence, setAiConfidence] = useState(0);
+  const [aiEngine, setAiEngine] = useState('');
   const [location, setLocation] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
@@ -86,6 +88,48 @@ export default function VoiceComplaint() {
   function stopRecording() {
     recognitionRef.current?.stop();
     setRecording(false);
+    if (transcript.trim()) {
+      runLiveAiAnalysis(transcript);
+    }
+  }
+
+  function mapDeptToCategoryKey(deptName) {
+    const d = (deptName || '').toLowerCase();
+    if (d.includes('streetlight') || d.includes('electric')) return 'Streetlights';
+    if (d.includes('road')) return 'Roads & Potholes';
+    if (d.includes('sanit')) return 'Sanitation';
+    if (d.includes('water')) return 'Water & Utilities';
+    if (d.includes('flood')) return 'Flooding';
+    if (d.includes('drain')) return 'Drainage';
+    return 'Other';
+  }
+
+  async function runLiveAiAnalysis(text) {
+    if (!text || !text.trim()) return;
+    try {
+      const res = await api.post('/complaints/ai/analyze', {
+        title: title || '',
+        description: text,
+        locationAddress: location || profile?.city || ''
+      });
+      const data = res?.data;
+      if (!data) return;
+      if (data.detectedDepartment) {
+        setDetectedDepartment(data.detectedDepartment);
+        setDetectedCategory(mapDeptToCategoryKey(data.detectedDepartment));
+      }
+      if (data.confidenceScore != null) {
+        setAiConfidence(Math.round(Number(data.confidenceScore) * 100));
+      }
+      if (data.engine) {
+        setAiEngine(data.engine);
+      }
+      if (data.detectedIssue && (!title || title.startsWith('Voice Report:'))) {
+        setTitle(data.detectedIssue);
+      }
+    } catch {
+      // Keep local multilingual regex classification active when offline or unauthenticated
+    }
   }
 
   /**
@@ -297,6 +341,7 @@ export default function VoiceComplaint() {
               setTranscript(e.target.value);
               runAiClassification(e.target.value);
             }}
+            onBlur={(e) => runLiveAiAnalysis(e.target.value)}
             rows={4}
             placeholder="Your spoken words will appear here automatically. E.g. 'elango theruvil theru vilaku eriyavillai'. You can also edit or type directly..."
             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed font-medium"
@@ -308,7 +353,11 @@ export default function VoiceComplaint() {
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 mb-6">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles size={16} className="text-blue-600 animate-pulse"/>
-              <p className="text-xs font-bold text-blue-900 uppercase tracking-wide">Spring AI Multilingual Routing Result:</p>
+              <p className="text-xs font-bold text-blue-900 uppercase tracking-wide">
+                {aiEngine && aiEngine.startsWith('Google-Gemini')
+                  ? 'Gemini LLM Multilingual Routing Result:'
+                  : 'Spring AI Multilingual Routing Result:'}
+              </p>
             </div>
             <p className="text-xs text-blue-800 leading-relaxed">
               Detected Category: <strong>{detectedCategory}</strong> ➔ Auto-routed to <strong>{detectedDepartment}</strong> Head.

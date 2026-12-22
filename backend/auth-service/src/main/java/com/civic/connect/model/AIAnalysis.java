@@ -16,7 +16,7 @@ public class AIAnalysis extends BaseEntity {
     @Column(name = "detected_department", length = 100)
     private String detectedDepartment;
 
-    @Column(columnDefinition = "CLOB")
+    @Column(length = 10000)
     private String summary;
 
     @Column(length = 300)
@@ -34,7 +34,7 @@ public class AIAnalysis extends BaseEntity {
     @Column(name = "confidence_score")
     private Double confidenceScore;
 
-    @Column(name = "raw_response", columnDefinition = "CLOB")
+    @Column(name = "raw_response", length = 10000)
     private String rawResponse;
 
     public AIAnalysis() {}

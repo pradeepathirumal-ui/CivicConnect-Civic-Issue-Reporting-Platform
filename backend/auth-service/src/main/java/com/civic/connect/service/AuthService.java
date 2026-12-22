@@ -50,14 +50,14 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
     }
-
+//credentials
     @Transactional
     public AuthResponse login(AuthRequest request) {
         String identifier = request.getEmail();
         if (identifier == null || identifier.trim().isEmpty()) {
             identifier = request.getUsernameOrEmail();
         }
-
+//control 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
         );

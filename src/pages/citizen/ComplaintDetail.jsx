@@ -216,12 +216,29 @@ export default function ComplaintDetail() {
           <div className="bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles size={16} className="text-indigo-600" />
-              <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">Spring AI Automated Analysis</p>
-              <span className="ml-auto text-xs bg-indigo-200 text-indigo-800 px-2 py-0.5 rounded-full font-bold">98% Confidence</span>
+              <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                {complaint.aiEngine && complaint.aiEngine.startsWith('Google-Gemini')
+                  ? 'Gemini AI Automated Analysis'
+                  : 'Spring AI Automated Analysis'}
+              </p>
+              <span className="ml-auto text-xs bg-indigo-200 text-indigo-800 px-2 py-0.5 rounded-full font-bold">
+                {complaint.aiConfidence != null ? `${Math.round(complaint.aiConfidence * 100)}% Confidence` : '98% Confidence'}
+              </span>
             </div>
             <p className="text-xs text-indigo-950 leading-relaxed">
-              Issue classified as <strong>{complaint.category || 'Civic Infrastructure'}</strong> and automatically routed to the <strong>{complaint.departmentName || 'Department Head'}</strong> for priority action. Estimated Resolution Time: <strong>24-48 Hours</strong>.
+              {complaint.aiSummary ? (
+                complaint.aiSummary
+              ) : (
+                <>
+                  Issue classified as <strong>{complaint.category || 'Civic Infrastructure'}</strong> and automatically routed to the <strong>{complaint.departmentName || 'Department Head'}</strong> for priority action. Estimated Resolution Time: <strong>24-48 Hours</strong>.
+                </>
+              )}
             </p>
+            {complaint.aiKeywords && (
+              <p className="text-[11px] text-indigo-700 mt-1.5 font-medium">
+                Keywords: {complaint.aiKeywords}
+              </p>
+            )}
           </div>
         </div>
       </div>

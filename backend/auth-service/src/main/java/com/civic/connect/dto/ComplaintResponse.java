@@ -21,6 +21,10 @@ public class ComplaintResponse {
     private String departmentName;
     private String departmentHeadName;
     private String workerName;
+    private String aiSummary;
+    private String aiKeywords;
+    private Double aiConfidence;
+    private String aiEngine;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -48,6 +52,10 @@ public class ComplaintResponse {
         public Builder departmentName(String val) { r.departmentName = val; return this; }
         public Builder departmentHeadName(String val) { r.departmentHeadName = val; return this; }
         public Builder workerName(String val) { r.workerName = val; return this; }
+        public Builder aiSummary(String val) { r.aiSummary = val; return this; }
+        public Builder aiKeywords(String val) { r.aiKeywords = val; return this; }
+        public Builder aiConfidence(Double val) { r.aiConfidence = val; return this; }
+        public Builder aiEngine(String val) { r.aiEngine = val; return this; }
         public Builder createdAt(LocalDateTime val) { r.createdAt = val; return this; }
         public Builder updatedAt(LocalDateTime val) { r.updatedAt = val; return this; }
         public ComplaintResponse build() { return r; }
@@ -106,6 +114,18 @@ public class ComplaintResponse {
 
     public String getWorkerName() { return workerName; }
     public void setWorkerName(String workerName) { this.workerName = workerName; }
+
+    public String getAiSummary() { return aiSummary; }
+    public void setAiSummary(String aiSummary) { this.aiSummary = aiSummary; }
+
+    public String getAiKeywords() { return aiKeywords; }
+    public void setAiKeywords(String aiKeywords) { this.aiKeywords = aiKeywords; }
+
+    public Double getAiConfidence() { return aiConfidence; }
+    public void setAiConfidence(Double aiConfidence) { this.aiConfidence = aiConfidence; }
+
+    public String getAiEngine() { return aiEngine; }
+    public void setAiEngine(String aiEngine) { this.aiEngine = aiEngine; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

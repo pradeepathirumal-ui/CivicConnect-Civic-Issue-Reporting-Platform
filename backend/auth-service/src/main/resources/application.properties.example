@@ -22,3 +22,7 @@ spring.mail.username=
 spring.mail.password=
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
+
+# Real LLM AI Triage (Google Gemini API - free tier key from Google AI Studio)
+gemini.api-key=${GEMINI_API_KEY:}
+gemini.model=gemini-flash-lite-latest
